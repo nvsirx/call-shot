@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Call Shot — Call the close. Win the pot.</title>
+<style>
+  :root{
+    --bg:#0a0d12; --bg2:#0e1219; --panel:#131926; --panel2:#182031; --line:#232c40;
+    --txt:#eef1f6; --dim:#8b96ab; --faint:#5b6578;
+    --green:#2ebd85; --green-d:#0e3b2a; --red:#f6465d; --red-d:#3d1420;
+    --gold:#f0b90b; --violet:#7c5cff;
+    --radius:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:#05070a}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    color:var(--txt); display:flex; justify-content:center;
+  }
+  #app{width:100%;max-width:430px;min-height:100vh;background:linear-gradient(180deg,#0d1119 0%,var(--bg) 240px);display:flex;flex-direction:column;position:relative;overflow:hidden}
+  /* ---------- header ---------- */
+  header{padding:16px 16px 10px;display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#ff7847);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 6px 18px rgba(240,185,11,.35)}
+  .brand h1{font-size:19px;letter-spacing:.4px;font-weight:800}
+  .brand h1 span{color:var(--gold)}
+  .brand p{font-size:11px;color:var(--dim);margin-top:1px}
+  .head-right{margin-left:auto;text-align:right}
+  .bal{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}
+  .bal small{display:block;font-size:9.5px;color:var(--dim);font-weight:600;letter-spacing:.6px}
+  .feed-status{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim);margin-top:6px;justify-content:flex-end;font-weight:600;letter-spacing:.3px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.6s infinite}
+  .dot.sample{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  /* ---------- ticker strip ---------- */
+  .ticker{display:flex;gap:8px;padding:4px 16px 12px;overflow-x:auto;scrollbar-width:none}
+  .ticker::-webkit-scrollbar{display:none}
+  .tick{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px;min-width:104px}
+  .tick .sym{font-size:11px;font-weight:800;color:var(--dim);letter-spacing:.5px}
+  .tick .pr{font-size:14.5px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+  .tick .chg{font-size:10.5px;font-weight:700;margin-top:1px}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .flash-up{animation:fUp .6s} .flash-down{animation:fDown .6s}
+  @keyframes fUp{0%{color:var(--green)}100%{}}
+  @keyframes fDown{0%{color:var(--red)}100%{}}
+  /* ---------- screens ---------- */
+  main{flex:1;padding:2px 16px 96px;overflow-y:auto}
+  .screen{display:none;animation:screenIn .35s cubic-bezier(.22,1,.36,1)}
+  .screen.active{display:block}
+  @keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .sec-title{font-size:13px;font-weight:800;letter-spacing:1.2px;color:var(--dim);margin:14px 2px 10px;text-transform:uppercase}
+  .sec-title:first-child{margin-top:4px}
+  /* ---------- market cards ---------- */
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;cursor:pointer;transition:border-color .25s, box-shadow .25s}
+  .card.open{border-color:#3a4a6e;box-shadow:0 14px 34px rgba(0,0,0,.45);cursor:default}
+  .card-top{display:flex;align-items:flex-start;gap:11px}
+  .coin{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#0a0d12}
+  .coin.sol{background:linear-gradient(135deg,#9945ff,#14f195)}
+  .coin.btc{background:linear-gradient(135deg,#f7931a,#ffb74d)}
+  .coin.eth{background:linear-gradient(135deg,#8a9cff,#627eea);color:#fff}
+  .q{font-size:15.5px;font-weight:700;line-height:1.32;flex:1}
+  .q b{color:var(--gold)}
+  .live-price{text-align:right}
+  .live-price .p{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+  .live-price .c{font-size:11px;font-weight:700}
+  .meta-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .ring-wrap{position:relative;width:52px;height:52px;flex:0 0 auto}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-bg{stroke:#232c40} .ring-fg{stroke:var(--gold);transition:stroke-dashoffset 1s linear}
+  .ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-txt b{font-size:11.5px;font-variant-numeric:tabular-nums;line-height:1}
+  .ring-txt span{font-size:7.5px;color:var(--dim);letter-spacing:.8px;margin-top:2px;font-weight:700}
+  .odds{flex:1}
+  .odds-nums{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px}
+  .odds-nums .y{color:var(--green)} .odds-nums .n{color:var(--red)}
+  .odds-bar{height:11px;border-radius:99px;background:var(--red);overflow:hidden;display:flex}
+  .odds-fill{height:100%;background:linear-gradient(90deg,#25a373,var(--green));border-radius:99px;transition:width 1s cubic-bezier(.22,1,.36,1);min-width:4%}
+  .odds-sub{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:6px;font-weight:600}
+  /* ---------- expanded trade ---------- */
+  .expand{max-height:0;overflow:hidden;transition:max-height .55s cubic-bezier(.22,1,.36,1)}
+  .card.open .expand{max-height:560px}
+  .expand-inner{padding-top:13px}
+  .stagger{opacity:0;transform:translateY(14px)}
+  .card.open .stagger{animation:stag .5s cubic-bezier(.22,1,.36,1) forwards}
+  .card.open .stagger:nth-child(1){animation-delay:.05s}
+  .card.open .stagger:nth-child(2){animation-delay:.14s}
+  .card.open .stagger:nth-child(3){animation-delay:.23s}
+  .card.open .stagger:nth-child(4){animation-delay:.32s}
+  @keyframes stag{to{opacity:1;transform:none}}
+  .chart-box{background:#0b0f16;border:1px solid var(--line);border-radius:14px;padding:10px 10px 4px}
+  .chart-box .ch-head{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-weight:700;letter-spacing:.4px;padding:0 2px 4px}
+  .chart-box .ch-head b{color:var(--txt)}
+  svg.spark{width:100%;height:74px;display:block}
+  .info-rows{display:flex;gap:8px;margin-top:10px}
+  .info{flex:1;background:#0b0f16;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .info span{display:block;font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+  .info b{font-size:13.5px;margin-top:2px;display:block;font-variant-numeric:tabular-nums}
+  .amt-row{display:flex;gap:7px;margin-top:12px;align-items:stretch}
+  .amt-input{flex:1;display:flex;align-items:center;background:#0b0f16;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+  .amt-input input{width:100%;background:none;border:none;outline:none;color:var(--txt);font-size:16px;font-weight:800;padding:11px 0;font-variant-numeric:tabular-nums}
+  .amt-input span{font-size:11px;color:var(--dim);font-weight:700}
+  .chip{align-self:center;background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:8px 11px;font-size:12px;font-weight:800;cursor:pointer}
+  .chip:active{transform:scale(.93)}
+  .buy-row{display:flex;gap:9px;margin-top:11px}
+  .buy{flex:1;border:none;border-radius:14px;padding:14px 8px;font-size:15px;font-weight:900;cursor:pointer;color:#fff;letter-spacing:.3px;transition:transform .35s cubic-bezier(.34,1.8,.5,1), filter .2s}
+  .buy small{display:block;font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
+  .buy.yes{background:linear-gradient(180deg,#2fc98d,#1f9d6c);box-shadow:0 8px 20px rgba(46,189,133,.30)}
+  .buy.no{background:linear-gradient(180deg,#ff5d78,#e0334f);box-shadow:0 8px 20px rgba(246,70,93,.28)}
+  .buy:active{transform:scale(.93)}
+  .demo-note{font-size:10.5px;color:var(--dim);text-align:center;margin-top:10px;font-weight:600}
+  .demo-note b{color:var(--gold)}
+  /* ---------- positions ---------- */
+  .pos{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:11px;position:relative;overflow:hidden}
+  .pos-head{display:flex;gap:10px;align-items:flex-start}
+  .pos-head .q{font-size:14.5px}
+  .side{flex:0 0 auto;font-size:11px;font-weight:900;padding:5px 9px;border-radius:8px;letter-spacing:.5px}
+  .side.yes{background:var(--green-d);color:var(--green)}
+  .side.no{background:var(--red-d);color:var(--red)}
+  .pos-grid{display:flex;gap:8px;margin-top:11px}
+  .pos-grid .info b.pnl-up{color:var(--green)} .pos-grid .info b.pnl-down{color:var(--red)}
+  .pos-status{font-size:11px;color:var(--dim);margin-top:9px;font-weight:600}
+  .won-banner{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(240,185,11,.16),rgba(240,185,11,.04));border:1px solid rgba(240,185,11,.4);border-radius:12px;padding:9px 11px;margin-top:11px;font-size:13px;font-weight:800}
+  .claim{width:100%;margin-top:11px;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:900;cursor:pointer;background:linear-gradient(180deg,#ffd84d,var(--gold));color:#221a00;box-shadow:0 10px 24px rgba(240,185,11,.30);transition:transform .35s cubic-bezier(.34,1.8,.5,1)}
+  .claim:active{transform:scale(.95)}
+  .claim.done{background:var(--green-d);color:var(--green);box-shadow:none;cursor:default}
+  .burst{position:absolute;inset:0;pointer-events:none;overflow:visible}
+  .burst i{position:absolute;left:50%;top:55%;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe98a,var(--gold) 60%,#c78f00);font-style:normal;opacity:0}
+  .burst.go i{animation:coinFly 1.05s cubic-bezier(.17,.67,.35,1) forwards;animation-delay:calc(var(--i)*28ms)}
+  @keyframes coinFly{
+    0%{opacity:1;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}
+    70%{opacity:1}
+    100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.05) rotate(var(--rot))}
+  }
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);padding:18px;text-align:center;color:var(--dim);font-size:13px;font-weight:600;line-height:1.5}
+  /* ---------- leaderboard ---------- */
+  .lb-row{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:8px}
+  .lb-row.me{border-color:var(--gold);background:linear-gradient(90deg,rgba(240,185,11,.10),var(--panel))}
+  .rank{width:26px;text-align:center;font-weight:900;font-size:14px;color:var(--dim)}
+  .lb-row:nth-child(1) .rank{color:var(--gold)}
+  .ava{width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px}
+  .lb-name{flex:1}
+  .lb-name b{font-size:14px;display:block}
+  .lb-name span{font-size:11px;color:var(--dim);font-weight:600}
+  .lb-pnl{text-align:right;font-weight:900;font-size:14px;font-variant-numeric:tabular-nums}
+  .lb-pnl span{display:block;font-size:10.5px;color:var(--dim);font-weight:700}
+  /* ---------- about / footer ---------- */
+  .about{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-top:16px}
+  .about h3{font-size:13.5px;margin-bottom:7px}
+  .about p{font-size:12.5px;color:var(--dim);line-height:1.6}
+  .about p b{color:var(--txt)}
+  footer{padding:0 20px 18px;text-align:center;font-size:10.5px;color:#525d73;line-height:1.6}
+  /* ---------- tab bar ---------- */
+  nav{position:absolute;left:0;right:0;bottom:0;background:rgba(10,13,18,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding:9px 10px calc(10px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:none;color:var(--dim);font-size:11px;font-weight:800;letter-spacing:.4px;padding:6px 0 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:19px;line-height:1}
+  nav button.on{color:var(--gold)}
+  /* ---------- toast ---------- */
+  #toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,20px);background:#1d2739;border:1px solid #3a4a6e;color:var(--txt);font-size:13px;font-weight:700;padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.22,1,.36,1);box-shadow:0 12px 30px rgba(0,0,0,.5);white-space:nowrap;z-index:50}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">🎯</div>
+    <div class="brand">
+      <h1>CALL <span>SHOT</span></h1>
+      <p>Call the close. Win the pot.</p>
+    </div>
+    <div class="head-right">
+      <div class="bal">1,000.00<small>DEMO mUSDC</small></div>
+      <div class="feed-status"><span class="dot sample" id="feedDot"></span><span id="feedTxt">CONNECTING…</span></div>
+    </div>
+  </header>
+
+  <div class="ticker" id="ticker"></div>
+
+  <main>
+    <!-- ============ MARKETS ============ -->
+    <section class="screen active" id="scr-markets">
+      <div class="sec-title">⏱ Hourly price calls · auto-created</div>
+      <div id="marketList"></div>
+
+      <div class="about">
+        <h3>⚖️ How settlement works</h3>
+        <p>Markets are created automatically on the <b>PREDICT pm-AMM</b>. When a market closes,
+        <b>Call Shot's own keeper</b> reads the <b>Pyth</b> price feed at the closing moment and settles
+        the market with that price — settlement is by our keeper, <b>not</b> an on-chain oracle.
+        Winning tokens pay out <b>1 token = 1 USDC</b>.</p>
+      </div>
+      <footer>Call Shot · Solana Perps &amp; Prediction Markets hackathon build<br>
+      Demo interface — trades here are simulated locally. Devnet only, no real money.</footer>
+    </section>
+
+    <!-- ============ POSITIONS ============ -->
+    <section class="screen" id="scr-positions">
+      <div class="sec-title">📂 My demo positions</div>
+      <div id="posList"></div>
+      <div class="sec-title">🏁 Settled</div>
+      <div class="pos" id="settledCard">
+        <div class="pos-head">
+          <div class="coin btc">₿</div>
+          <div class="q">Will BTC close above <b>$97,000</b> at 12:00 PM?</div>
+          <div class="side yes">YES</div>
+        </div>
+        <div class="pos-grid">
+          <div class="info"><span>Your stake</span><b>40.00 mUSDC</b></div>
+          <div class="info"><span>Entry</span><b>YES @ 62¢</b></div>
+          <div class="info"><span>Payout</span><b class="pnl-up">64.52 mUSDC</b></div>
+        </div>
+        <div class="won-banner">🏆 Result: YES — BTC closed at $97,412. You called it!</div>
+        <button class="claim" id="claimBtn">Claim 64.52 mUSDC</button>
+        <div class="burst" id="burst"></div>
+      </div>
+      <p class="demo-note">Settled by Call Shot's keeper from the Pyth price at close. <b>Demo claim — simulated.</b></p>
+    </section>
+
+    <!-- ============ LEADERBOARD ============ -->
+    <section class="screen" id="scr-ranks">
+      <div class="sec-title">🏆 Top callers · this week</div>
+      <div id="lbList"></div>
+      <div class="about">
+        <h3>🎯 Why Call Shot?</h3>
+        <p>New price-call markets appear automatically every hour for SOL, BTC and ETH.
+        Trade YES or NO while the clock runs, and every close is settled by our keeper
+        against the Pyth feed — no manual resolution, no waiting on a creator.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <nav>
+    <button class="on" data-tab="markets"><span class="ic">📈</span>Markets</button>
+    <button data-tab="positions"><span class="ic">💼</span>Positions</button>
+    <button data-tab="ranks"><span class="ic">🏆</span>Top Callers</button>
+  </nav>
+</div>
+
+<script>
+"use strict";
+/* ================= price feed: Pyth Hermes, with labelled sample fallback ================= */
+const FEEDS = [
+  { sym:"SOL", name:"Solana", cls:"sol", icon:"◎", id:"0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d", sample:138.42, strikeStep:1,   dec:2 },
+  { sym:"BTC", name:"Bitcoin", cls:"btc", icon:"₿", id:"0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43", sample:97412,  strikeStep:250, dec:0 },
+  { sym:"ETH", name:"Ethereum", cls:"eth", icon:"Ξ", id:"0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace", sample:3418.6, strikeStep:25,  dec:2 }
+];
+const state = { live:false, assets:{}, positions:[], balance:1000 };
+FEEDS.forEach(f=>{
+  /* seed a gentle, plausible price history so charts look real from first paint */
+  const hist=[]; let p = f.sample*(1+(Math.random()-0.5)*0.006);
+  for(let i=0;i<42;i++){ p = p + (f.sample-p)*0.05 + p*(Math.random()-0.5)*0.0012; hist.push(p); }
+  state.assets[f.sym] = { ...f, price:hist[41], prev:hist[40], open:hist[0],
+                          hist, strike:0, closeTs:0, yesProb:50 };
+});
+function fmt(n, dec){ return n.toLocaleString("en-US",{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+function fmtMoney(n){ return "$" + n.toLocaleString("en-US",{minimumFractionDigits: n<1000?2:0, maximumFractionDigits: n<1000?2:0}); }
+
+async function fetchPyth(){
+  const qs = FEEDS.map(f=>"ids[]="+encodeURIComponent(f.id)).join("&");
+  const r = await fetch("https://hermes.pyth.network/v2/updates/price/latest?"+qs+"&parsed=true");
+  if(!r.ok) throw new Error("http "+r.status);
+  const j = await r.json();
+  j.parsed.forEach(p=>{
+    const f = FEEDS.find(x=>x.id.toLowerCase()===("0x"+p.id).toLowerCase());
+    if(!f) return;
+    const a = state.assets[f.sym];
+    a.prev = a.price;
+    a.price = Number(p.price.price) * Math.pow(10, p.price.expo);
+  });
+  return true;
+}
+function sampleTick(){
+  FEEDS.forEach(f=>{
+    const a = state.assets[f.sym];
+    a.prev = a.price;
+    /* mean-reverting walk: stays near the labelled sample base, however many ticks run */
+    a.price = Math.max(a.price + (f.sample - a.price)*0.03 + a.price*(Math.random()-0.5)*0.0007, 0.01);
+  });
+}
+async function refreshPrices(){
+  try{ await fetchPyth(); if(!state.live){ state.live=true; setFeedUI(); buildMarkets(); } }
+  catch(e){ state.live=false; setFeedUI(); sampleTick(); }
+  FEEDS.forEach(f=>{ const a=state.assets[f.sym]; a.hist.push(a.price); if(a.hist.length>42) a.hist.shift(); });
+  renderPrices(); renderPositions();
+}
+function setFeedUI(){
+  const dot=document.getElementById("feedDot"), txt=document.getElementById("feedTxt");
+  if(state.live){ dot.className="dot"; txt.textContent="LIVE · PYTH NETWORK"; }
+  else{ dot.className="dot sample"; txt.textContent="SAMPLE PRICES · LIVE FEED UNREACHABLE"; }
+}
+
+/* ================= animated numbers ================= */
+const anims = new Map();
+function tickNumber(el, to, dec){
+  const from = anims.has(el) ? anims.get(el).cur : to;
+  if(anims.has(el)) cancelAnimationFrame(anims.get(el).raf);
+  const t0 = performance.now(), dur = 550, st = {cur:from, raf:0};
+  anims.set(el, st);
+  (function step(t){
+    const k = Math.min((t-t0)/dur, 1), e = 1-Math.pow(1-k,3);
+    st.cur = from + (to-from)*e;
+    el.textContent = fmt(st.cur, dec);
+    if(k<1) st.raf = requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ================= markets ================= */
+function nextHour(){ const d=new Date(); d.setMinutes(0,0,0); return d.getTime()+3600e3; }
+function hourLabel(ts){ return new Date(ts).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }
+function buildMarkets(){
+  const list = document.getElementById("marketList");
+  list.innerHTML = "";
+  FEEDS.forEach(f=>{
+    const a = state.assets[f.sym];
+    a.closeTs = nextHour();
+    a.strike = Math.round(a.price / f.strikeStep) * f.strikeStep;
+    if(Math.abs(a.strike - a.price) < f.strikeStep*0.15) a.strike += f.strikeStep;
+    const card = document.createElement("div");
+    card.className = "card"; card.id = "card-"+f.sym;
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="coin ${f.cls}">${f.icon}</div>
+        <div class="q">Will ${f.sym} close above <b>${fmtMoney(a.strike)}</b> at ${hourLabel(a.closeTs)}?</div>
+        <div class="live-price"><div class="p" id="mp-${f.sym}">${fmt(a.price,f.dec)}</div><div class="c" id="mc-${f.sym}">—</div></div>
+      </div>
+      <div class="meta-row">
+        <div class="ring-wrap">
+          <svg width="52" height="52"><circle class="ring-bg" cx="26" cy="26" r="22" fill="none" stroke-width="5"/>
+          <circle class="ring-fg" id="ring-${f.sym}" cx="26" cy="26" r="22" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg>
+          <div class="ring-txt"><b id="cd-${f.sym}">--:--</b><span>LEFT</span></div>
+        </div>
+        <div class="odds">
+          <div class="odds-nums"><span class="y">YES <span id="yp-${f.sym}">50</span>%</span><span class="n">NO <span id="np-${f.sym}">50</span>%</span></div>
+          <div class="odds-bar"><div class="odds-fill" id="of-${f.sym}" style="width:50%"></div></div>
+          <div class="odds-sub"><span>Pool ${(1800+Math.floor(Math.random()*2600)).toLocaleString()} mUSDC</span><span>Tap to trade ▾</span></div>
+        </div>
+      </div>
+      <div class="expand"><div class="expand-inner">
+        <div class="chart-box stagger">
+          <div class="ch-head"><span>${f.sym}/USD · PYTH FEED</span><b id="chp-${f.sym}">${fmt(a.price,f.dec)}</b></div>
+          <svg class="spark" id="spark-${f.sym}" viewBox="0 0 320 74" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="info-rows stagger">
+          <div class="info"><span>Strike</span><b>${fmtMoney(a.strike)}</b></div>
+          <div class="info"><span>Closes</span><b>${hourLabel(a.closeTs)}</b></div>
+          <div class="info"><span>Payout</span><b>1 = 1 USDC</b></div>
+        </div>
+        <div class="amt-row stagger">
+          <div class="amt-input"><input type="number" id="amt-${f.sym}" value="25" min="1"><span>mUSDC</span></div>
+          <button class="chip" data-amt="${f.sym}" data-v="10">10</button>
+          <button class="chip" data-amt="${f.sym}" data-v="50">50</button>
+          <button class="chip" data-amt="${f.sym}" data-v="100">100</button>
+        </div>
+        <div class="stagger">
+          <div class="buy-row">
+            <button class="buy yes" data-buy="${f.sym}" data-side="YES">BUY YES<small id="by-${f.sym}">— ¢</small></button>
+            <button class="buy no" data-buy="${f.sym}" data-side="NO">BUY NO<small id="bn-${f.sym}">— ¢</small></button>
+          </div>
+          <p class="demo-note">⚠️ <b>Demo trade</b> — simulated locally in this sample. Not an on-chain transaction.</p>
+        </div>
+      </div></div>`;
+    card.addEventListener("click", e=>{
+      if(e.target.closest("button") || e.target.closest("input")) return;
+      document.querySelectorAll(".card.open").forEach(c=>{ if(c!==card) c.classList.remove("open"); });
+      card.classList.toggle("open");
+    });
+    list.appendChild(card);
+  });
+  document.querySelectorAll("[data-amt]").forEach(b=>b.addEventListener("click",()=>{
+    document.getElementById("amt-"+b.dataset.amt).value = b.dataset.v;
+  }));
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buyPosition(b.dataset.buy, b.dataset.side)));
+}
+function sparkPath(a, w, h){
+  if(a.hist.length<2) return "";
+  const min=Math.min(...a.hist), max=Math.max(...a.hist), rng=(max-min)||1;
+  return a.hist.map((v,i)=> (i/(a.hist.length-1)*w).toFixed(1)+","+(h-4-((v-min)/rng)*(h-10)).toFixed(1)).join(" ");
+}
+function renderPrices(){
+  FEEDS.forEach(f=>{
+    const a = state.assets[f.sym];
+    const chg = (a.price-a.open)/a.open*100;
+    /* ticker */
+    let t = document.getElementById("tick-"+f.sym);
+    if(!t){
+      t = document.createElement("div"); t.className="tick"; t.id="tick-"+f.sym;
+      t.innerHTML = `<div class="sym">${f.sym}/USD</div><div class="pr"></div><div class="chg"></div>`;
+      document.getElementById("ticker").appendChild(t);
+    }
+    const pr = t.querySelector(".pr");
+    tickNumber(pr, a.price, f.dec);
+    pr.classList.remove("flash-up","flash-down"); void pr.offsetWidth;
+    if(a.price>a.prev) pr.classList.add("flash-up"); else if(a.price<a.prev) pr.classList.add("flash-down");
+    const chEl = t.querySelector(".chg");
+    chEl.textContent = (chg>=0?"▲ +":"▼ ")+chg.toFixed(2)+"%";
+    chEl.className = "chg "+(chg>=0?"up":"down");
+    /* market card */
+    const mp = document.getElementById("mp-"+f.sym);
+    if(mp){
+      tickNumber(mp, a.price, f.dec);
+      const mc = document.getElementById("mc-"+f.sym);
+      mc.textContent = (chg>=0?"+":"")+chg.toFixed(2)+"%";
+      mc.className = "c "+(chg>=0?"up":"down");
+      /* implied odds from distance to strike */
+      a.yesProb = Math.min(94, Math.max(6, 50 + (a.price-a.strike)/a.strike*1400));
+      document.getElementById("yp-"+f.sym).textContent = Math.round(a.yesProb);
+      document.getElementById("np-"+f.sym).textContent = Math.round(100-a.yesProb);
+      document.getElementById("of-"+f.sym).style.width = a.yesProb+"%";
+      document.getElementById("by-"+f.sym).textContent = Math.round(a.yesProb)+" ¢ per token";
+      document.getElementById("bn-"+f.sym).textContent = Math.round(100-a.yesProb)+" ¢ per token";
+      const chp = document.getElementById("chp-"+f.sym); if(chp) chp.textContent = fmt(a.price, f.dec);
+      const sp = document.getElementById("spark-"+f.sym);
+      if(sp){
+        const pts = sparkPath(a, 320, 74), up = a.price>=a.open;
+        sp.innerHTML = `<polygon points="0,74 ${pts} 320,74" fill="${up?'rgba(46,189,133,.13)':'rgba(246,70,93,.13)'}"/>
+          <polyline points="${pts}" fill="none" stroke="${up?'#2ebd85':'#f6465d'}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      }
+    }
+  });
+}
+function countdownTick(){
+  FEEDS.forEach(f=>{
+    const a = state.assets[f.sym];
+    const el = document.getElementById("cd-"+f.sym); if(!el) return;
+    let left = Math.max(0, Math.floor((a.closeTs - Date.now())/1000));
+    if(left===0){ a.closeTs = nextHour(); left = 3600; }
+    el.textContent = String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+    document.getElementById("ring-"+f.sym).style.strokeDashoffset = (138.2*(1-left/3600)).toFixed(1);
+  });
+}
+
+/* ================= trading (local demo) ================= */
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+function buyPosition(sym, side){
+  const a = state.assets[sym];
+  const amt = Math.max(1, Number(document.getElementById("amt-"+sym).value)||0);
+  const prob = side==="YES" ? a.yesProb : 100-a.yesProb;
+  const entry = prob/100;
+  state.positions.unshift({ sym, side, amt, entry, shares: amt/entry, strike:a.strike, closeTs:a.closeTs, q:
+    `Will ${sym} close above ${fmtMoney(a.strike)} at ${hourLabel(a.closeTs)}?` });
+  toast(`✅ Demo ${side} position opened — ${amt} mUSDC on ${sym}`);
+  renderPositions();
+  document.querySelector('[data-tab="positions"]').click();
+}
+
+/* ================= positions ================= */
+function renderPositions(){
+  const list = document.getElementById("posList");
+  if(!state.positions.length){
+    list.innerHTML = `<div class="empty">No open demo positions yet.<br>Pick a market and tap <b>BUY YES</b> or <b>BUY NO</b> to open one.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  state.positions.forEach(p=>{
+    const a = state.assets[p.sym];
+    const curProb = (p.side==="YES" ? a.yesProb : 100-a.yesProb)/100;
+    const val = p.shares * curProb, pnl = val - p.amt;
+    const d = document.createElement("div");
+    d.className = "pos";
+    d.innerHTML = `
+      <div class="pos-head">
+        <div class="coin ${a.cls}">${a.icon}</div>
+        <div class="q">${p.q}</div>
+        <div class="side ${p.side==="YES"?"yes":"no"}">${p.side}</div>
+      </div>
+      <div class="pos-grid">
+        <div class="info"><span>Stake</span><b>${p.amt.toFixed(2)} mUSDC</b></div>
+        <div class="info"><span>Entry</span><b>${Math.round(p.entry*100)}¢</b></div>
+        <div class="info"><span>Value now</span><b>${val.toFixed(2)}</b></div>
+        <div class="info"><span>P / L</span><b class="${pnl>=0?"pnl-up":"pnl-down"}">${pnl>=0?"+":""}${pnl.toFixed(2)}</b></div>
+      </div>
+      <div class="pos-status">⏳ Open · settles at ${hourLabel(p.closeTs)} by Call Shot's keeper (Pyth price at close) · <b>demo position</b></div>`;
+    list.appendChild(d);
+  });
+}
+
+/* ================= leaderboard ================= */
+const LB = [
+  { n:"sol_sniper", a:"🔫", w:"18 / 22 calls", pnl:"+412.80" },
+  { n:"lvffy", a:"🎯", w:"14 / 19 calls", pnl:"+268.35", me:true },
+  { n:"kaduna.king", a:"👑", w:"21 / 30 calls", pnl:"+231.10" },
+  { n:"moon_or_bust", a:"🚀", w:"12 / 21 calls", pnl:"+148.60" },
+  { n:"quietwhale", a:"🐋", w:"16 / 26 calls", pnl:"+97.45" }
+];
+document.getElementById("lbList").innerHTML = LB.map((r,i)=>`
+  <div class="lb-row ${r.me?"me":""}">
+    <div class="rank">${i+1}</div><div class="ava">${r.a}</div>
+    <div class="lb-name"><b>${r.n}${r.me?" (you)":""}</b><span>${r.w} won</span></div>
+    <div class="lb-pnl up">${r.pnl}<span>mUSDC</span></div>
+  </div>`).join("");
+
+/* ================= claim burst ================= */
+document.getElementById("claimBtn").addEventListener("click", function(){
+  if(this.classList.contains("done")) return;
+  const burst = document.getElementById("burst");
+  burst.innerHTML = "";
+  for(let i=0;i<16;i++){
+    const c = document.createElement("i");
+    const ang = (i/16)*Math.PI*2 + Math.random()*0.4, dist = 70+Math.random()*90;
+    c.style.setProperty("--dx", Math.cos(ang)*dist+"px");
+    c.style.setProperty("--dy", (Math.sin(ang)*dist-40)+"px");
+    c.style.setProperty("--rot", (Math.random()*340-170)+"deg");
+    c.style.setProperty("--i", i);
+    burst.appendChild(c);
+  }
+  burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go");
+  this.textContent = "✓ Claimed · +64.52 mUSDC (demo)";
+  this.classList.add("done");
+  toast("🏆 Winnings claimed — demo");
+});
+
+/* ================= tabs ================= */
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("scr-"+b.dataset.tab).classList.add("active");
+}));
+
+/* ================= boot ================= */
+buildMarkets();
+renderPositions();
+refreshPrices();
+setInterval(refreshPrices, 5000);
+setInterval(countdownTick, 1000);
+countdownTick();
+/* deep-link states for previews: ?open=SOL  ?tab=positions */
+const qs = new URLSearchParams(location.search);
+if(qs.get("open")){ const c=document.getElementById("card-"+qs.get("open").toUpperCase()); if(c) c.classList.add("open"); }
+if(qs.get("seed")){ /* preview helper: seed one demo position through the normal trade path */
+  const a = state.assets.SOL, entry = a.yesProb/100;
+  state.positions.unshift({ sym:"SOL", side:"YES", amt:25, entry, shares:25/entry, strike:a.strike, closeTs:a.closeTs,
+    q:`Will SOL close above ${fmtMoney(a.strike)} at ${hourLabel(a.closeTs)}?` });
+  renderPositions();
+}
+if(qs.get("tab")){ const b=document.querySelector(`[data-tab="${qs.get("tab")}"]`); if(b) b.click(); }
+if(qs.get("claim")){ setTimeout(()=>document.getElementById("claimBtn").click(), 350); }
+</script>
+</body>
+</html>

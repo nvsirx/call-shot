@@ -1,0 +1,5 @@
+node_modules/
+*.log
+devnet-wallet.json
+.env
+.DS_Store
